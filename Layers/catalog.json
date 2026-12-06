@@ -1,0 +1,775 @@
+{
+  "33": {
+    "name": "Shadowfang Keep",
+    "floors": {
+      "1": {
+        "name": "The Courtyard",
+        "files": [
+          "33-1-1.png"
+        ],
+        "world_width": 352.43
+      },
+      "2": {
+        "name": "Dining Hall",
+        "files": [
+          "33-2-1.png"
+        ],
+        "world_width": 212.42
+      },
+      "3": {
+        "name": "The Vacant Den",
+        "files": [
+          "33-3-1.png"
+        ],
+        "world_width": 152.43
+      },
+      "4": {
+        "name": "Lower Observatory",
+        "files": [
+          "33-4-1.png"
+        ],
+        "world_width": 152.43
+      },
+      "5": {
+        "name": "Upper Observatory",
+        "files": [
+          "33-5-1.png"
+        ],
+        "world_width": 152.43
+      },
+      "6": {
+        "name": "Archmage Arugal's Chamber",
+        "files": [
+          "33-6-1.png"
+        ],
+        "world_width": 198.43
+      },
+      "7": {
+        "name": "The Wall Walk",
+        "files": [
+          "33-7-1.png",
+          "33-7-2.png"
+        ],
+        "world_width": 272.43
+      }
+    }
+  },
+  "34": {
+    "name": "The Stockade",
+    "floors": {
+      "1": {
+        "name": "The Stockade",
+        "files": [
+          "34-1-1.png"
+        ],
+        "world_width": 378.15
+      }
+    }
+  },
+  "36": {
+    "name": "The Deadmines",
+    "floors": {
+      "1": {
+        "name": "The Deadmines",
+        "files": [
+          "36-1-1.png"
+        ],
+        "world_width": 559.26
+      },
+      "2": {
+        "name": "Ironclad Cove",
+        "files": [
+          "36-2-1.png",
+          "36-2-2.png"
+        ],
+        "world_width": 499.26
+      }
+    }
+  },
+  "43": {
+    "name": "Wailing Caverns",
+    "floors": {
+      "1": {
+        "name": "Wailing Caverns",
+        "files": [
+          "43-1-1.png"
+        ],
+        "world_width": 936.48
+      }
+    }
+  },
+  "47": {
+    "name": "Razorfen Kraul",
+    "floors": {
+      "1": {
+        "name": "Razorfen Kraul",
+        "files": [
+          "47-1-1.png"
+        ],
+        "world_width": 736.45
+      }
+    }
+  },
+  "48": {
+    "name": "Blackfathom Deeps",
+    "floors": {
+      "1": {
+        "name": "The Pool of Ask'Ar",
+        "files": [
+          "48-1-1.png"
+        ],
+        "world_width": 884.22
+      },
+      "2": {
+        "name": "Moonshrine Sanctum",
+        "files": [
+          "48-2-1.png"
+        ],
+        "world_width": 884.22
+      },
+      "3": {
+        "name": "The Forgotten Pool",
+        "files": [
+          "48-3-1.png"
+        ],
+        "world_width": 284.23
+      }
+    }
+  },
+  "70": {
+    "name": "Uldaman",
+    "floors": {
+      "1": {
+        "name": "Hall of the Keepers",
+        "files": [
+          "70-1-1.png"
+        ],
+        "world_width": 893.67
+      },
+      "2": {
+        "name": "Khaz'Goroth's Seat",
+        "files": [
+          "70-2-1.png"
+        ],
+        "world_width": 492.57
+      }
+    }
+  },
+  "90": {
+    "name": "Gnomeregan",
+    "floors": {
+      "1": {
+        "name": "The Hall of Gears",
+        "files": [
+          "90-1-1.png"
+        ],
+        "world_width": 769.67
+      },
+      "2": {
+        "name": "The Dormitory",
+        "files": [
+          "90-2-1.png"
+        ],
+        "world_width": 769.67
+      },
+      "3": {
+        "name": "Launch Bay",
+        "files": [
+          "90-3-1.png"
+        ],
+        "world_width": 869.67
+      },
+      "4": {
+        "name": "Tinkers' Court",
+        "files": [
+          "90-4-1.png"
+        ],
+        "world_width": 869.67
+      }
+    }
+  },
+  "109": {
+    "name": "Sunken Temple",
+    "floors": {
+      "1": {
+        "name": "Sunken Temple",
+        "files": [
+          "109-1-1.png"
+        ],
+        "world_width": 695.03
+      }
+    }
+  },
+  "129": {
+    "name": "Razorfen Downs",
+    "floors": {
+      "1": {
+        "name": "Razorfen Downs",
+        "files": [
+          "129-1-1.png"
+        ],
+        "world_width": 709.05
+      }
+    }
+  },
+  "189": {
+    "name": "Scarlet Monastery",
+    "floors": {
+      "1": {
+        "name": "Graveyard",
+        "files": [
+          "189-1-1.png"
+        ],
+        "world_width": 619.98
+      },
+      "2": {
+        "name": "Library",
+        "files": [
+          "189-2-1.png"
+        ],
+        "world_width": 320.19
+      },
+      "3": {
+        "name": "Armory",
+        "files": [
+          "189-3-1.png"
+        ],
+        "world_width": 612.69
+      },
+      "4": {
+        "name": "Cathedral",
+        "files": [
+          "189-4-1.png"
+        ],
+        "world_width": 703.3
+      }
+    }
+  },
+  "209": {
+    "name": "Zul'Farrak",
+    "floors": {
+      "1": {
+        "name": "Zul'Farrak",
+        "files": [
+          "209-1-1.png"
+        ],
+        "world_width": 1383.33
+      }
+    }
+  },
+  "229": {
+    "name": "Blackrock Spire",
+    "floors": {
+      "1": {
+        "name": "Tazz'Alor",
+        "files": [
+          "229-1-1.png",
+          "229-1-2.png",
+          "229-1-3.png",
+          "229-1-4.png"
+        ],
+        "world_width": 886.84
+      },
+      "2": {
+        "name": "Skitterweb Tunnels",
+        "files": [
+          "229-2-1.png",
+          "229-2-2.png",
+          "229-2-3.png",
+          "229-2-4.png"
+        ],
+        "world_width": 886.84
+      },
+      "3": {
+        "name": "Hordemar City",
+        "files": [
+          "229-3-1.png",
+          "229-3-2.png",
+          "229-3-3.png",
+          "229-3-4.png"
+        ],
+        "world_width": 886.84
+      },
+      "4": {
+        "name": "Hall of Blackhand",
+        "files": [
+          "229-4-1.png",
+          "229-4-2.png",
+          "229-4-3.png",
+          "229-4-4.png"
+        ],
+        "world_width": 886.84
+      },
+      "5": {
+        "name": "Halycon's Lair",
+        "files": [
+          "229-5-1.png",
+          "229-5-2.png",
+          "229-5-3.png",
+          "229-5-4.png"
+        ],
+        "world_width": 886.84
+      },
+      "6": {
+        "name": "Chamber of Battle",
+        "files": [
+          "229-6-1.png",
+          "229-6-2.png",
+          "229-6-3.png",
+          "229-6-4.png"
+        ],
+        "world_width": 886.84
+      },
+      "7": {
+        "name": "Blackrock Spire",
+        "files": [
+          "229-7-1.png",
+          "229-7-2.png",
+          "229-7-3.png",
+          "229-7-4.png"
+        ],
+        "world_width": 886.84
+      }
+    }
+  },
+  "230": {
+    "name": "Blackrock Depths",
+    "floors": {
+      "1": {
+        "name": "Detention Block",
+        "files": [
+          "230-1-1.png"
+        ],
+        "world_width": 1407.06
+      },
+      "2": {
+        "name": "Shadowforge City",
+        "files": [
+          "230-2-1.png"
+        ],
+        "world_width": 1507.06
+      }
+    }
+  },
+  "249": {
+    "name": "Onyxia's Lair",
+    "floors": {
+      "1": {
+        "name": "Onyxia's Lair",
+        "files": [
+          "249-1-1.png"
+        ],
+        "world_width": 483.11
+      }
+    }
+  },
+  "289": {
+    "name": "Scholomance",
+    "floors": {
+      "1": {
+        "name": "The Reliquary",
+        "files": [
+          "289-1-1.png"
+        ],
+        "world_width": 320.05
+      },
+      "2": {
+        "name": "Chamber of Summoning",
+        "files": [
+          "289-2-1.png"
+        ],
+        "world_width": 440.05
+      },
+      "3": {
+        "name": "The Upper Study",
+        "files": [
+          "289-3-1.png"
+        ],
+        "world_width": 410.08
+      },
+      "4": {
+        "name": "Headmaster's Study",
+        "files": [
+          "289-4-1.png"
+        ],
+        "world_width": 531.04
+      }
+    }
+  },
+  "309": {
+    "name": "Zul'Gurub",
+    "floors": {
+      "1": {
+        "name": "Zul'Gurub",
+        "files": [
+          "309-1-1.png"
+        ],
+        "world_width": 1877.08
+      }
+    }
+  },
+  "329": {
+    "name": "Stratholme",
+    "floors": {
+      "1": {
+        "name": "Crusader's Square",
+        "files": [
+          "329-1-1.png"
+        ],
+        "world_width": 705.72
+      },
+      "2": {
+        "name": "The Gauntlet",
+        "files": [
+          "329-2-1.png"
+        ],
+        "world_width": 1005.72
+      }
+    }
+  },
+  "349": {
+    "name": "Maraudon",
+    "floors": {
+      "1": {
+        "name": "Caverns of Maraudon",
+        "files": [
+          "349-1-1.png"
+        ],
+        "world_width": 975.0
+      },
+      "2": {
+        "name": "Zaetar's Grave",
+        "files": [
+          "349-2-1.png"
+        ],
+        "world_width": 1637.5
+      }
+    }
+  },
+  "389": {
+    "name": "Ragefire Chasm",
+    "floors": {
+      "1": {
+        "name": "Ragefire Chasm",
+        "files": [
+          "389-1-1.png"
+        ],
+        "world_width": 738.86
+      }
+    }
+  },
+  "409": {
+    "name": "Molten Core",
+    "floors": {
+      "1": {
+        "name": "Molten Core",
+        "files": [
+          "409-1-1.png"
+        ],
+        "world_width": 1264.8
+      }
+    }
+  },
+  "429": {
+    "name": "Dire Maul",
+    "floors": {
+      "1": {
+        "name": "Gordok Commons",
+        "files": [
+          "429-1-1.png"
+        ],
+        "world_width": 1275.0
+      },
+      "2": {
+        "name": "Capital Gardens",
+        "files": [
+          "429-2-1.png"
+        ],
+        "world_width": 525
+      },
+      "3": {
+        "name": "Court of the Highborne",
+        "files": [
+          "429-3-1.png"
+        ],
+        "world_width": 487.5
+      },
+      "4": {
+        "name": "Prison of Immol'Thar",
+        "files": [
+          "429-4-1.png"
+        ],
+        "world_width": 750
+      },
+      "5": {
+        "name": "Warpwood Quarter",
+        "files": [
+          "429-5-1.png"
+        ],
+        "world_width": 800
+      },
+      "6": {
+        "name": "The Shrine of Eldretharr",
+        "files": [
+          "429-6-1.png"
+        ],
+        "world_width": 975.0
+      }
+    }
+  },
+  "469": {
+    "name": "Blackwing Lair",
+    "floors": {
+      "1": {
+        "name": "Dragonmaw Garrison",
+        "files": [
+          "469-1-1.png"
+        ],
+        "world_width": 499.43
+      },
+      "2": {
+        "name": "Halls of Strife",
+        "files": [
+          "469-2-1.png"
+        ],
+        "world_width": 649.43
+      },
+      "3": {
+        "name": "Crimson Laboratories",
+        "files": [
+          "469-3-1.png"
+        ],
+        "world_width": 649.43
+      },
+      "4": {
+        "name": "Nefarian's Lair",
+        "files": [
+          "469-4-1.png"
+        ],
+        "world_width": 649.43
+      }
+    }
+  },
+  "509": {
+    "name": "Ruins of Ahn'Qiraj",
+    "floors": {
+      "1": {
+        "name": "Ruins of Ahn'Qiraj",
+        "files": [
+          "509-1-1.png"
+        ],
+        "world_width": 2512.5
+      }
+    }
+  },
+  "531": {
+    "name": "Temple of Ahn'Qiraj",
+    "floors": {
+      "1": {
+        "name": "The Hive Undergrounds",
+        "files": [
+          "531-1-1.png"
+        ],
+        "world_width": 2777.54
+      },
+      "2": {
+        "name": "The Temple Gates",
+        "files": [
+          "531-2-1.png",
+          "531-2-2.png"
+        ],
+        "world_width": 977.56
+      },
+      "3": {
+        "name": "Vault of C'Thun",
+        "files": [
+          "531-3-1.png"
+        ],
+        "world_width": 577.56
+      }
+    }
+  },
+  "2959": {
+    "name": "City of Dalaran",
+    "floors": {
+      "1": {
+        "name": "City of Dalaran",
+        "files": [
+          "2959-1-1.png"
+        ],
+        "world_width": 1179.36
+      },
+      "2": {
+        "name": "The Underbelly",
+        "files": [
+          "2959-2-1.png",
+          "2959-2-2.png",
+          "2959-2-3.png",
+          "2959-2-4.png"
+        ],
+        "world_width": 468.83
+      }
+    }
+  },
+  "2970": {
+    "name": "The Drowned City",
+    "floors": {
+      "1": {
+        "name": "The Drowned City",
+        "files": [
+          "2970-1-1.png"
+        ],
+        "world_width": 2184.02
+      },
+      "2": {
+        "name": "Ataal'Byzal",
+        "files": [
+          "2970-2-1.png"
+        ],
+        "world_width": 463.23
+      }
+    }
+  },
+  "2974": {
+    "name": "Blackmaw Hold",
+    "floors": {
+      "1": {
+        "name": "Blackmaw Grove",
+        "files": [
+          "2974-1-1.png"
+        ],
+        "world_width": 1198.85
+      },
+      "2": {
+        "name": "Festering Grotto",
+        "files": [
+          "2974-2-1.png"
+        ],
+        "world_width": 480.41
+      },
+      "3": {
+        "name": "Depths of the Fallen Grove",
+        "files": [
+          "2974-3-1.png"
+        ],
+        "world_width": 653.63
+      },
+      "4": {
+        "name": "Depths of the Elders",
+        "files": [
+          "2974-4-1.png"
+        ],
+        "world_width": 581.27
+      },
+      "5": {
+        "name": "Depths of the Burrow",
+        "files": [
+          "2974-5-1.png"
+        ],
+        "world_width": 355.1
+      },
+      "6": {
+        "name": "Depths of Forbidden Magic",
+        "files": [
+          "2974-6-1.png"
+        ],
+        "world_width": 324.39
+      }
+    }
+  },
+  "2998": {
+    "name": "Excavation Site: Wetlands",
+    "floors": {
+      "1": {
+        "name": "Excavation Site: Wetlands",
+        "files": [
+          "2998-1-1.png"
+        ],
+        "world_width": 1073.48
+      }
+    }
+  },
+  "2999": {
+    "name": "Ruins of Lordaeron",
+    "floors": {
+      "1": {
+        "name": "Lordaeron",
+        "files": [
+          "2999-1-1.png"
+        ],
+        "world_width": 1040.18
+      },
+      "2": {
+        "name": "The Undercity",
+        "files": [
+          "2999-2-1.png"
+        ],
+        "world_width": 959.375
+      }
+    }
+  },
+  "3001": {
+    "name": "Shaper's Terrace",
+    "floors": {
+      "1": {
+        "name": "Shaper's Terrace",
+        "files": [
+          "3001-1-1.png"
+        ],
+        "world_width": 1456.41
+      },
+      "2": {
+        "name": "Prismatic Talus",
+        "files": [
+          "3001-2-1.png"
+        ],
+        "world_width": 342.0
+      }
+    }
+  },
+  "3039": {
+    "name": "Krol'dok Stronghold",
+    "floors": {
+      "1": {
+        "name": "Krol'dok Stronghold",
+        "files": [
+          "3039-1-1.png"
+        ],
+        "world_width": 1855.71
+      }
+    }
+  },
+  "3065": {
+    "name": "The Hall of Thanes",
+    "floors": {
+      "1": {
+        "name": "The Hall of Thanes",
+        "files": [
+          "3065-overview.png",
+          "3065-lower.png",
+          "3065-caves.png"
+        ],
+        "world_width": 1120.6
+      }
+    }
+  },
+  "2994": {
+    "name": "Alcaz Prison",
+    "floors": {
+      "1": {
+        "name": "Alcaz Prison",
+        "files": [
+          "2994-1-1.png"
+        ],
+        "world_width": 342.23
+      },
+      "2": {
+        "name": "Maximum Security",
+        "files": [
+          "2994-2-1.png"
+        ],
+        "world_width": 342.23
+      }
+    }
+  }
+}
