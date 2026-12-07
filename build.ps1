@@ -1,6 +1,6 @@
 param(
     [string]$Python = 'python',
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot 'dist')
+    [string]$OutputDirectory = $PSScriptRoot
 )
 
 $ErrorActionPreference = 'Stop'

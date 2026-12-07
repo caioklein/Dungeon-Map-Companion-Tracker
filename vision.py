@@ -46,10 +46,14 @@ class Layout:
     radius: float
     instance: int
     floor: int
+    surveyed: bool = False
+    level_spacing: float = 0
+    other_areas_visible: bool = False
 
-    def art_position(self, u, v):
+    def art_position(self, u, v, level_delta=0):
         xx, xy, x0, yx, yy, y0 = self.transform
-        x, y = xx * u + xy * v + x0, yx * u + yy * v + y0
+        x = xx * u + xy * v + x0
+        y = yx * u + yy * v + y0 - level_delta * self.level_spacing
         if not (0 <= x <= 1 and 0 <= y <= 1):
             return None
         point = self.page.left + x * self.page.width, self.page.top + y * self.page.height
@@ -57,7 +61,13 @@ class Layout:
 
 
 def decode_layout(data):
-    if len(data) != PAYLOAD_SIZE or data[0] != 1 or data[1:3] == b"\0\0" or data[3] == 0:
+    if len(data) != PAYLOAD_SIZE or data[0] not in (1, 2):
+        return None
+    surveyed = data[0] == 2
+    instance = int.from_bytes(data[1:3], "big")
+    floor = data[3] & 63 if surveyed else data[3]
+    stacked = surveyed and bool(data[3] & 128)
+    if not instance or not floor or surveyed and (instance != 230 or floor > (16 if stacked else 2)):
         return None
     a = b = 0
     for value in data[:-2]:
@@ -68,6 +78,11 @@ def decode_layout(data):
     values = struct.unpack(">19H", data[4:-2])
     geometry = [(number - 32768) / 4096 for number in values[:18]]
     page, canvas, minimap = (Rect(*geometry[index:index + 4]) for index in (0, 4, 8))
+    level_spacing = page.top if stacked else 0
+    if stacked:
+        if level_spacing <= 0:
+            return None
+        page = canvas
     for box in (canvas, minimap):
         if not (0 <= box.left < box.left + box.width <= 1.001
                 and 0 <= box.top < box.top + box.height <= 1.001):
@@ -75,7 +90,19 @@ def decode_layout(data):
     if page.width <= 0 or page.height <= 0:
         return None
     return Layout(page, canvas, minimap, tuple(geometry[12:18]), values[-1] / 16,
-                  int.from_bytes(data[1:3], "big"), data[3])
+                  instance, floor, surveyed, level_spacing, stacked and bool(data[3] & 64))
+
+
+def surveyed_position(layout, position, layer, areas):
+    area = areas[layer]
+    level_delta = 0
+    if layout.level_spacing:
+        if layer + 1 != layout.floor and not layout.other_areas_visible:
+            return None, f"Select Area {layer + 1} to see your position."
+        level_delta = area["level"] - areas[layout.floor - 1]["level"]
+    elif area["page"] != layout.floor:
+        return None, f"Switch to Floor {area['page']} to see your position."
+    return layout.art_position(*position, level_delta=level_delta), f"Your position is in {area['name']}, outside the visible map."
 
 
 class LayoutReader:
@@ -187,6 +214,22 @@ class ReferenceCatalog:
                 images.append(np.array(image.convert("L")))
         return FloorMatcher(images[0], images[1:], info["world_width"])
 
+    @lru_cache(maxsize=1)
+    def blackrock_depths(self):
+        data = json.loads((self.folder / "brd-areas.json").read_text(encoding="utf-8"))
+        images, centers = [], []
+        for area in data["areas"]:
+            with Image.open(self.folder / area["file"]) as image:
+                images.append(np.array(image.convert("L")))
+            left, top, right, bottom = (round(coord * size) for coord, size in zip(area["rect"], (WIDTH, HEIGHT) * 2))
+            footprint = np.frombuffer(area["hit"].encode("ascii"), dtype=np.uint8).reshape(36, 52) == ord("1")
+            mask = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)
+            mask[top:bottom, left:right] = cv2.resize(footprint.astype(np.uint8),
+                                                       (right - left, bottom - top), interpolation=cv2.INTER_NEAREST)
+            centers.append(mask)
+        west, east = data["bounds"][1], data["bounds"][3]
+        return FloorMatcher(images[0], images[1:], west - east, centers), data["areas"]
+
 
 def features(gray):
     image = np.asarray(gray, dtype=np.float32) / 255
@@ -217,7 +260,7 @@ class FloorMatcher:
     SEPARATION = 13
     PAD = 190
 
-    def __init__(self, reference, layers=(), world_width=WORLD_WIDTH):
+    def __init__(self, reference, layers=(), world_width=WORLD_WIDTH, centers=None):
         self.world_width = world_width
         self.reference_scale = min(REFERENCE_SCALE, world_width / 700)
         self.width = round(WIDTH * self.reference_scale)
@@ -231,12 +274,21 @@ class FloorMatcher:
                                         cv2.BORDER_CONSTANT, value=int(image[0, 0]))
             self.references.append(features(padded))
         self.layers = tuple(range(len(self.references)))
+        self.centers = None
+        self.minimum_diameter = 18 if centers is not None else 35
+        if centers is not None:
+            self.centers = []
+            for mask in centers:
+                small = cv2.resize(mask, (self.width, self.height), interpolation=cv2.INTER_NEAREST)
+                small = cv2.dilate(small, np.ones((5, 5), np.uint8))
+                self.centers.append((small != 0, cv2.boundingRect(small)))
         self.sizes = {}
         self.reset()
 
     def reset(self):
         self.anchor = None
         self.anchor_time = 0
+        self.radius = None
         self.suspend()
 
     def suspend(self):
@@ -280,16 +332,24 @@ class FloorMatcher:
                 continue
             half = template.shape[0] // 2
             for index in layers:
-                area = self.references[index][top + self.PAD - half:bottom + self.PAD + half,
-                                              left + self.PAD - half:right + self.PAD + half]
+                x0, y0, x1, y1 = left, top, right, bottom
+                if self.centers:
+                    _, (x, y, w, h) = self.centers[index]
+                    x0, y0, x1, y1 = max(x0, x), max(y0, y), min(x1, x + w), min(y1, y + h)
+                    if x1 <= x0 or y1 <= y0:
+                        continue
+                area = self.references[index][y0 + self.PAD - half:y1 + self.PAD + half,
+                                              x0 + self.PAD - half:x1 + self.PAD + half]
                 response = cv2.matchTemplate(area, template, cv2.TM_CCORR_NORMED, mask=mask)
+                if self.centers:
+                    response[~self.centers[index][0][y0:y1, x0:x1]] = -1
                 response[~np.isfinite(response)] = -1
                 response[(response < -1) | (response > 1.0001)] = -1
                 for _ in range(2):
                     _, score, _, (x, y) = cv2.minMaxLoc(response)
                     if score < self.MIN_SCORE:
                         break
-                    best.append(Match(left + x, top + y, diameter, score, index))
+                    best.append(Match(x0 + x, y0 + y, diameter, score, index))
                     cv2.circle(response, (x, y), self.SEPARATION, -1, -1)
         best.sort(key=lambda point: point.score, reverse=True)
         if not best:
@@ -303,13 +363,16 @@ class FloorMatcher:
 
     def _sizes(self, radius):
         base = radius * 2 * self.width / self.world_width if radius else 160
-        return sorted({min(350, max(35, round(base * ratio)))
+        return sorted({min(350, max(self.minimum_diameter, round(base * ratio)))
                        for ratio in (0.72, 0.86, 0.92, 0.96, 1, 1.04, 1.08, 1.16, 1.34)})
 
     def locate(self, minimap, radius):
         if min(minimap.shape[:2]) < 60 or max(minimap.shape[:2]) / min(minimap.shape[:2]) > 1.2:
             self.suspend()
             return None
+        if self.centers and radius != self.radius:
+            self.reset()
+            self.radius = radius
         occluded = None
         if minimap.ndim == 3:
             maximum = minimap.max(axis=2)
@@ -320,12 +383,12 @@ class FloorMatcher:
         around = self.previous or self.pending
         found = None
         if around:
-            sizes = sorted({max(35, min(350, around.diameter + offset)) for offset in (-3, 0, 3)})
-            found = self._search(minimap, sizes, around, occluded, (around.layer,))
-            if not found or found.score < 0.62:
+            sizes = sorted({max(self.minimum_diameter, min(350, around.diameter + offset)) for offset in (-3, 0, 3)})
+            found = self._search(minimap, sizes, around, occluded, None if self.centers else (around.layer,))
+            if not self.centers and (not found or found.score < 0.62):
                 found = self._search(minimap, sizes, around, occluded)
         elif self.anchor and monotonic() - self.anchor_time < 35:
-            sizes = sorted({max(35, min(350, self.anchor.diameter + offset)) for offset in (-6, -3, 0, 3, 6)})
+            sizes = sorted({max(self.minimum_diameter, min(350, self.anchor.diameter + offset)) for offset in (-6, -3, 0, 3, 6)})
             nearby = self._search(minimap, sizes, self.anchor, occluded)
             if nearby and nearby.score >= 0.58:
                 found = nearby
@@ -334,7 +397,7 @@ class FloorMatcher:
         if found is None:
             self.suspend()
             return None
-        if around is None or found.distance(around) > self.SEPARATION:
+        if around is None or found.distance(around) > self.SEPARATION or self.centers and found.layer != around.layer:
             self.previous, self.pending = None, found
             return None
         self.previous, self.pending = found, None

@@ -12,7 +12,7 @@ from mss import MSS
 from mss.exception import ScreenShotError
 import numpy as np
 
-from vision import LayoutReader, ReferenceCatalog
+from vision import LayoutReader, ReferenceCatalog, surveyed_position
 
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -109,6 +109,7 @@ class Marker:
 
 def watch(catalog, stop, updates):
     matcher = None
+    areas = None
     active_floor = None
     reader = LayoutReader()
     previous_window = None
@@ -151,31 +152,39 @@ def watch(catalog, stop, updates):
                     stop.wait(0.10)
                     continue
 
-                selection = (layout.instance, layout.floor)
+                selection = (layout.instance, 0 if layout.surveyed else layout.floor)
                 if selection != active_floor:
                     if matcher:
                         matcher.suspend()
                     active_floor = selection
-                    matcher = catalog.matcher(*selection)
+                    if layout.surveyed:
+                        matcher, areas = catalog.blackrock_depths()
+                    else:
+                        matcher, areas = catalog.matcher(*selection), None
                     updates.put(("Loading the selected dungeon floor.", None))
                 if not matcher:
                     updates.put(("No tracking reference for the selected floor.", None))
                     stop.wait(0.25)
                     continue
 
-                title = catalog.title(*selection)
+                title = "Blackrock Depths" if areas else catalog.title(*selection)
                 x0, y0, x1, y1 = layout.minimap.pixels(width, height)
                 position = matcher.locate(view[y0:y1, x0:x1], layout.radius)
                 if position is None:
-                    updates.put((f"{title}\nMatching the selected floor. Keep its minimap visible.", None))
+                    updates.put((f"{title}\nMatching the visible minimap terrain.", None))
                 else:
-                    point = layout.art_position(*position)
+                    if areas:
+                        point, message = surveyed_position(layout, position, matcher.previous.layer, areas)
+                        title = f"{title} · {areas[matcher.previous.layer]['name']}"
+                    else:
+                        point = layout.art_position(*position)
+                        message = "Your position is outside the visible part of the map."
                     if point:
                         x, y = point
                         updates.put((f"{title}\nTracking your position.", (window, bounds, left + round(x * width),
                                                                   top + round(y * height), monotonic())))
                     else:
-                        updates.put((f"{title}\nYour position is outside the visible part of the map.", None))
+                        updates.put((f"{title}\n{message}", None))
                 stop.wait(max(0.025, 0.15 - (monotonic() - start)))
     except (ScreenShotError, OSError, ValueError) as error:
         updates.put((f"Capture stopped. {error}", None))

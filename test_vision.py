@@ -6,7 +6,7 @@ import numpy as np
 
 from vision import (
     GRID_COLUMNS, GRID_ROWS, HEADER_COLORS, HEIGHT, WIDTH, WORLD_WIDTH,
-    FloorMatcher, LayoutReader, ReferenceCatalog, load_hall_references,
+    FloorMatcher, LayoutReader, ReferenceCatalog, load_hall_references, surveyed_position,
 )
 from PIL import Image
 
@@ -14,9 +14,10 @@ from PIL import Image
 RADIUS = 140
 
 
-def game_grid(scale, left, top, instance=3065, floor=1, background=HEADER_COLORS[0]):
-    data = bytearray(struct.pack(">BHB", 1, instance, floor))
-    ui_numbers = (0.12, 0.16, 0.60, 0.57, 0.11, 0.14, 0.64, 0.60, 0.76, 0.21, 0.14, 0.20)
+def game_grid(scale, left, top, instance=3065, floor=1, background=HEADER_COLORS[0], version=1, step=0):
+    data = bytearray(struct.pack(">BHB", version, instance, floor))
+    page = (0, step, 0, 0) if step else (0.12, 0.16, 0.60, 0.57)
+    ui_numbers = page + (0.11, 0.14, 0.64, 0.60, 0.76, 0.21, 0.14, 0.20)
     transform = (0.8, 0.1, 0.05, 0, 0.9, 0.05)
     for number in ui_numbers + transform:
         data.extend(struct.pack(">H", round(number * 4096) + 32768))
@@ -90,6 +91,42 @@ class VisionTests(unittest.TestCase):
         layout = reader.read(capture)
         self.assertIsNotNone(layout)
         self.assertEqual((layout.instance, layout.floor, layout.radius), (3065, 1, RADIUS))
+
+    def test_blackrock_depths_projects_to_both_views(self):
+        reader = LayoutReader()
+        areas = [{"page": 1, "level": 1, "name": "Detention Block"},
+                 {"page": 2, "level": 3, "name": "Shadowforge City"}]
+        flat = reader.read(game_grid(1, 455, 96, 230, 2, version=2))
+        self.assertTrue(flat.surveyed)
+        self.assertEqual(surveyed_position(flat, (.5, .5), 1, areas)[0], flat.art_position(.5, .5))
+        self.assertIn("Floor 1", surveyed_position(flat, (.5, .5), 0, areas)[1])
+        tilted = reader.read(game_grid(1, 455, 96, 230, 128 + 64 + 1, version=2, step=.05))
+        self.assertEqual(tilted.page, tilted.canvas)
+        expected_x, on_selected = tilted.art_position(.5, .5)
+        x, y = surveyed_position(tilted, (.5, .5), 1, areas)[0]
+        self.assertAlmostEqual(x, expected_x)
+        self.assertAlmostEqual(y, on_selected - tilted.canvas.height * tilted.level_spacing * 2)
+        hidden = reader.read(game_grid(1, 455, 96, 230, 128 + 1, version=2, step=.05))
+        self.assertIn("Area 2", surveyed_position(hidden, (.5, .5), 1, areas)[1])
+
+    def test_blackrock_depths_matches_each_area_and_reacquires_a_floor_change(self):
+        catalog = ReferenceCatalog()
+        matcher, areas = catalog.blackrock_depths()
+        points = ((384, 572), (286, 445), (450, 482), (447, 478), (431, 471), (494, 379), (517, 353),
+                  (533, 310), (421, 396), (349, 382), (439, 333), (462, 194), (556, 172), (577, 152),
+                  (610, 215), (597, 68))
+        self.assertEqual(len(points), len(areas))
+        for index, (x, y) in enumerate(points):
+            with self.subTest(area=areas[index]["name"]):
+                if index != 3:
+                    matcher.reset()
+                with Image.open(catalog.folder / areas[index]["file"]) as image:
+                    sample = render_sample(np.asarray(image), x, y, index, matcher.world_width, 120)
+                self.assertIsNone(matcher.locate(sample, 120))
+                position = matcher.locate(sample, 120)
+                self.assertIsNotNone(position)
+                self.assertEqual(matcher.previous.layer, index)
+                self.assertLess(np.hypot(position[0] * WIDTH - x, position[1] * HEIGHT - y), 7)
 
     def test_recovers_position_on_different_dungeons_and_floors(self):
         catalog = ReferenceCatalog()
