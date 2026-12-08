@@ -12,7 +12,7 @@ from mss import MSS
 from mss.exception import ScreenShotError
 import numpy as np
 
-from vision import LayoutReader, ReferenceCatalog, surveyed_position
+from vision import FloorFallback, LayoutReader, ReferenceCatalog, surveyed_position
 
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -110,6 +110,7 @@ class Marker:
 def watch(catalog, stop, updates):
     matcher = None
     areas = None
+    fallback = None
     active_floor = None
     reader = LayoutReader()
     previous_window = None
@@ -131,6 +132,8 @@ def watch(catalog, stop, updates):
                     reader.reset()
                     if matcher:
                         matcher.suspend()
+                    if fallback:
+                        fallback.reset()
 
                 if not bounds:
                     updates.put(("Waiting for the WoW Forever window.", None))
@@ -148,6 +151,8 @@ def watch(catalog, stop, updates):
                 if layout is None:
                     if matcher:
                         matcher.suspend()
+                    if fallback:
+                        fallback.reset()
                     updates.put(("Open the dungeon map in WoW and keep the minimap visible.", None))
                     stop.wait(0.10)
                     continue
@@ -158,21 +163,29 @@ def watch(catalog, stop, updates):
                         matcher.suspend()
                     active_floor = selection
                     if layout.surveyed:
-                        matcher, areas = catalog.blackrock_depths()
+                        matcher, areas = catalog.survey(layout.instance)
+                        fallback = None
                     else:
                         matcher, areas = catalog.matcher(*selection), None
+                        fallback = FloorFallback(catalog, *selection)
                     updates.put(("Loading the selected dungeon floor.", None))
                 if not matcher:
                     updates.put(("No tracking reference for the selected floor.", None))
                     stop.wait(0.25)
                     continue
 
-                title = "Blackrock Depths" if areas else catalog.title(*selection)
+                title = catalog.instances[str(layout.instance)]["name"] if areas else catalog.title(*selection)
                 x0, y0, x1, y1 = layout.minimap.pixels(width, height)
-                position = matcher.locate(view[y0:y1, x0:x1], layout.radius)
+                minimap = view[y0:y1, x0:x1]
+                position = matcher.locate(minimap, layout.radius)
                 if position is None:
-                    updates.put((f"{title}\nMatching the visible minimap terrain.", None))
+                    other = fallback and fallback.locate(minimap, layout.radius)
+                    message = (f"Switch to Floor {other} to see your position." if other
+                               else "Matching the visible minimap terrain.")
+                    updates.put((f"{title}\n{message}", None))
                 else:
+                    if fallback:
+                        fallback.reset()
                     if areas:
                         point, message = surveyed_position(layout, position, matcher.previous.layer, areas)
                         title = f"{title} · {areas[matcher.previous.layer]['name']}"

@@ -32,8 +32,8 @@ class Channel:
     asset: str
 
 
-DUNGEON_MAP = Channel("Dungeon-Map-Companion-Tracker", "1.0.1", "Dungeon-Map-Companion-Tracker-windows-x64.exe")
-CAMELAS = Channel("Camelas-WoW-Companion", "1.1.1", "Camelas-WoW-Companion-windows-x64.exe")
+DUNGEON_MAP = Channel("Dungeon-Map-Companion-Tracker", "1.0.2", "Dungeon-Map-Companion-Tracker-windows-x64.exe")
+CAMELAS = Channel("Camelas-WoW-Companion", "1.1.2", "Camelas-WoW-Companion-windows-x64.exe")
 
 
 @dataclass(frozen=True)

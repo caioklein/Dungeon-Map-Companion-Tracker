@@ -4,7 +4,7 @@ A Windows companion for the Dungeon Map Position Tracker addon in World of Warcr
 
 ## Get started
 
-Download **Dungeon-Map-Companion-Tracker-windows-x64.exe** from the [latest release](https://github.com/caioklein/Dungeon-Map-Companion-Tracker/releases/latest). For live tracking, also install the Dungeon Map Position Tracker addon. The same release includes a matching addon ZIP.
+Download **Dungeon-Map-Companion-Tracker-windows-x64.exe** from the [latest release](https://github.com/caioklein/Dungeon-Map-Companion-Tracker/releases/latest). Install the matching Dungeon Map Position Tracker addon ZIP from the same release to use live tracking.
 
 The app checks for stable releases when it opens. Use **Check for updates** to check again. It installs a verified update and restarts in place. Keep the EXE in a folder you can write to, alongside its `data` folder.
 
@@ -14,7 +14,7 @@ The app checks for stable releases when it opens. Use **Check for updates** to c
 2. Run **Dungeon Map Companion Tracker.exe**. Dungeon tracking starts automatically and keeps running when you switch tabs. Use **Disable tracking** to pause it.
 3. In a dungeon, open the map with **M** or type `/dmpt`. Keep the minimap visible and play in Windowed or Windowed (Fullscreen) mode.
 
-When WoW withholds coordinates, the companion matches the visible minimap terrain and draws the player marker over the dungeon map. Blackrock Depths supports tracking in both 2D and 3D. Select your current floor if the game cannot identify it. Use 2D for Blackrock Spire when you need the companion marker. Sunken Temple's six current floors use the addon's in-game position source.
+When WoW withholds coordinates, the companion matches the visible minimap terrain and draws your position in 2D or 3D. Blackrock Depths, Blackrock Spire, and Sunken Temple use their surveyed areas to distinguish overlapping floors. When the companion suggests a different floor, select it on the dungeon map to see your marker.
 
 The **Dungeon** and **Floor** selectors let you browse the parchment previews while WoW is closed.
 

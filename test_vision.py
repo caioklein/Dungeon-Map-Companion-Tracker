@@ -6,7 +6,7 @@ import numpy as np
 
 from vision import (
     GRID_COLUMNS, GRID_ROWS, HEADER_COLORS, HEIGHT, WIDTH, WORLD_WIDTH,
-    FloorMatcher, LayoutReader, ReferenceCatalog, load_hall_references, surveyed_position,
+    FloorFallback, FloorMatcher, LayoutReader, ReferenceCatalog, load_hall_references, surveyed_position,
 )
 from PIL import Image
 
@@ -111,7 +111,7 @@ class VisionTests(unittest.TestCase):
 
     def test_blackrock_depths_matches_each_area_and_reacquires_a_floor_change(self):
         catalog = ReferenceCatalog()
-        matcher, areas = catalog.blackrock_depths()
+        matcher, areas = catalog.survey(230)
         points = ((384, 572), (286, 445), (450, 482), (447, 478), (431, 471), (494, 379), (517, 353),
                   (533, 310), (421, 396), (349, 382), (439, 333), (462, 194), (556, 172), (577, 152),
                   (610, 215), (597, 68))
@@ -145,6 +145,47 @@ class VisionTests(unittest.TestCase):
                 point = matcher.locate(sample, radius)
                 self.assertIsNotNone(point)
                 self.assertLess(np.hypot(point[0] * WIDTH - x, point[1] * HEIGHT - y), 7)
+
+    def test_wide_zoom_and_zoom_change_on_shadowfang_keep(self):
+        catalog = ReferenceCatalog()
+        info = catalog.floor(33, 1)
+        with Image.open(catalog.folder / info["files"][0]) as image:
+            reference = np.asarray(image.convert("L"))
+        matcher = catalog.matcher(33, 1)
+        x, y = 301, 443
+        for radius in (90, 150, 500 / 3, 700 / 3):
+            sample = render_sample(reference, x, y, 15, matcher.world_width, radius)
+            self.assertIsNone(matcher.locate(sample, radius))
+            point = matcher.locate(sample, radius)
+            self.assertIsNotNone(point)
+            self.assertLess(np.hypot(point[0] * WIDTH - x, point[1] * HEIGHT - y), 7)
+
+    def test_fallback_suggests_the_floor_with_matching_terrain(self):
+        catalog = ReferenceCatalog()
+        fallback = FloorFallback(catalog, 33, 1)
+        info = catalog.floor(33, 2)
+        with Image.open(catalog.folder / info["files"][0]) as image:
+            reference = np.asarray(image.convert("L"))
+        sample = render_sample(reference, 467, 190, 15, info["world_width"], 90)
+        for _ in range(3):
+            self.assertIsNone(fallback.locate(sample, 90))
+        self.assertEqual(fallback.locate(sample, 90), 2)
+
+    def test_survey_protocol_projects_spire_and_temple_floors(self):
+        catalog = ReferenceCatalog()
+        for instance, floor, step in ((229, 3, .05), (109, 3, .05)):
+            with self.subTest(instance=instance):
+                _, areas = catalog.survey(instance)
+                self.assertEqual(len(areas), {229: 12, 109: 6}[instance])
+                flat = LayoutReader().read(game_grid(1, 455, 96, instance, areas[floor - 1]["page"], version=2))
+                stack = LayoutReader().read(game_grid(1, 455, 96, instance, 128 + 64 + floor, version=2, step=step))
+                for layout in (flat, stack):
+                    self.assertTrue(layout.surveyed)
+                    self.assertEqual(surveyed_position(layout, (.5, .5), floor - 1, areas)[0],
+                                     layout.art_position(.5, .5))
+                if instance == 229:
+                    opposite = next(i for i, area in enumerate(areas) if area.get("wing") == "lower")
+                    self.assertIsNone(surveyed_position(stack, (.5, .5), opposite, areas)[0])
 
     def test_hall_samples_with_minimap_icons(self):
         reference, _ = load_hall_references()

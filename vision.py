@@ -67,7 +67,7 @@ def decode_layout(data):
     instance = int.from_bytes(data[1:3], "big")
     floor = data[3] & 63 if surveyed else data[3]
     stacked = surveyed and bool(data[3] & 128)
-    if not instance or not floor or surveyed and (instance != 230 or floor > (16 if stacked else 2)):
+    if not instance or not floor:
         return None
     a = b = 0
     for value in data[:-2]:
@@ -97,9 +97,13 @@ def surveyed_position(layout, position, layer, areas):
     area = areas[layer]
     level_delta = 0
     if layout.level_spacing:
-        if layer + 1 != layout.floor and not layout.other_areas_visible:
+        if layout.floor > len(areas):
+            return None, "The selected area has no matching terrain reference."
+        selected = areas[layout.floor - 1]
+        if layer + 1 != layout.floor and (not layout.other_areas_visible
+                                        or selected.get("wing") and selected.get("wing") != area.get("wing")):
             return None, f"Select Area {layer + 1} to see your position."
-        level_delta = area["level"] - areas[layout.floor - 1]["level"]
+        level_delta = area["level"] - selected["level"]
     elif area["page"] != layout.floor:
         return None, f"Switch to Floor {area['page']} to see your position."
     return layout.art_position(*position, level_delta=level_delta), f"Your position is in {area['name']}, outside the visible map."
@@ -187,6 +191,8 @@ def load_hall_references():
 
 
 class ReferenceCatalog:
+    SURVEYS = {109: "temple-areas.json", 229: "spire-areas.json", 230: "brd-areas.json"}
+
     def __init__(self, folder=None):
         self.folder = folder or Path(__file__).with_name("Layers")
         self.instances = json.loads((self.folder / "catalog.json").read_text(encoding="utf-8"))
@@ -214,9 +220,17 @@ class ReferenceCatalog:
                 images.append(np.array(image.convert("L")))
         return FloorMatcher(images[0], images[1:], info["world_width"])
 
+    def other_floors(self, instance, current):
+        floors = self.instances.get(str(instance), {}).get("floors", {})
+        alternatives = (int(index) for index, floor in floors.items() if int(index) != current and floor.get("files"))
+        return sorted(alternatives, key=lambda index: (abs(index - current), index))
+
     @lru_cache(maxsize=1)
-    def blackrock_depths(self):
-        data = json.loads((self.folder / "brd-areas.json").read_text(encoding="utf-8"))
+    def survey(self, instance):
+        filename = self.SURVEYS.get(instance)
+        if filename is None:
+            return None, None
+        data = json.loads((self.folder / filename).read_text(encoding="utf-8"))
         images, centers = [], []
         for area in data["areas"]:
             with Image.open(self.folder / area["file"]) as image:
@@ -239,6 +253,40 @@ def features(gray):
     return np.dstack((dx, dy))
 
 
+class FloorFallback:
+    """Suggest a different floor after two strong matches with its reference."""
+
+    def __init__(self, catalog, instance, current):
+        self.catalog, self.instance = catalog, instance
+        self.floors = catalog.other_floors(instance, current)
+        self.reset()
+
+    def reset(self):
+        self.index = 0
+        self.candidate = None
+        self.misses = 0
+
+    def locate(self, minimap, radius):
+        if not self.floors:
+            return None
+        self.misses += 1
+        if self.misses <= 2:
+            return None
+        index = self.floors[self.index]
+        if self.candidate is None:
+            self.candidate = self.catalog.matcher(self.instance, index)
+            self.candidate.reset()
+        matcher = self.candidate
+        point = matcher.locate(minimap, radius)
+        match = matcher.previous or matcher.pending
+        if match is None or match.score < 0.72:
+            self.candidate = None
+            self.index = (self.index + 1) % len(self.floors)
+            return None
+        if point is not None:
+            return index
+
+
 @dataclass(frozen=True)
 class Match:
     x: float
@@ -259,6 +307,7 @@ class FloorMatcher:
     SEARCH_HALF_WIDTH = 72
     SEPARATION = 13
     PAD = 190
+    MAX_DIAMETER = 900
 
     def __init__(self, reference, layers=(), world_width=WORLD_WIDTH, centers=None):
         self.world_width = world_width
@@ -299,22 +348,33 @@ class FloorMatcher:
         # Cropping the outer ring before matching prevents the compass and mask
         # edge from posing as terrain. The native player arrow is always central.
         if diameter not in self.sizes:
-            half = round(diameter * 0.39)
+            half = min(round(diameter * 0.39), self.PAD - 2)
             ys, xs = np.ogrid[-half:half + 1, -half:half + 1]
             radius = np.hypot(xs, ys)
-            mask = ((radius >= diameter * 0.11) & (radius <= diameter * 0.37)).astype(np.uint8)
+            inner = min(diameter * 0.11, half * 0.36)
+            mask = ((radius >= inner) & (radius <= min(half, diameter * 0.37))).astype(np.uint8)
             self.sizes[diameter] = (half, mask)
         half, mask = self.sizes[diameter]
-        resized = cv2.resize(minimap, (diameter, diameter), interpolation=cv2.INTER_LINEAR)
-        center = diameter // 2
-        region = np.s_[center - half:center + half + 1, center - half:center + half + 1]
+        # Sample a bounded patch of the virtual image at the real scale. At
+        # wide zoom the outer edge can be hundreds of reference pixels away.
+        size = 2 * half + 5
+        sx, sy = minimap.shape[1] / diameter, minimap.shape[0] / diameter
+        start = diameter // 2 - half - 1.5
+        transform = np.float32([[sx, 0, start * sx - 0.5], [0, sy, start * sy - 0.5]])
+        flags = cv2.WARP_INVERSE_MAP
+        resized = cv2.warpAffine(minimap, transform, (size, size), flags=flags | cv2.INTER_LINEAR)
+        region = np.s_[2:-2, 2:-2]
         template = features(resized)[region]
         if occluded is not None:
-            covered = cv2.resize(occluded, (diameter, diameter), interpolation=cv2.INTER_NEAREST)
+            covered = cv2.warpAffine(occluded, transform, (size, size), flags=flags | cv2.INTER_NEAREST)
             mask = mask & (covered[region] == 0).astype(np.uint8)
-        if mask.sum() < 80:
+        samples = int(mask.sum())
+        if samples < 80:
             return None, None
-        if np.sqrt(np.mean(np.square(template[mask != 0]))) < 0.016:
+        # At wide zoom most of a small room's minimap can be blank. Require
+        # enough total edge detail without penalizing the surrounding space.
+        energy = np.square(template[mask != 0]).sum()
+        if energy < 2 * min(samples, 4000) * 0.016 ** 2:
             return None, None
         return np.ascontiguousarray(template), mask
 
@@ -363,14 +423,17 @@ class FloorMatcher:
 
     def _sizes(self, radius):
         base = radius * 2 * self.width / self.world_width if radius else 160
-        return sorted({min(350, max(self.minimum_diameter, round(base * ratio)))
+        return sorted({self._diameter(round(base * ratio))
                        for ratio in (0.72, 0.86, 0.92, 0.96, 1, 1.04, 1.08, 1.16, 1.34)})
+
+    def _diameter(self, value):
+        return min(self.MAX_DIAMETER, max(self.minimum_diameter, value))
 
     def locate(self, minimap, radius):
         if min(minimap.shape[:2]) < 60 or max(minimap.shape[:2]) / min(minimap.shape[:2]) > 1.2:
             self.suspend()
             return None
-        if self.centers and radius != self.radius:
+        if radius != self.radius:
             self.reset()
             self.radius = radius
         occluded = None
@@ -383,12 +446,12 @@ class FloorMatcher:
         around = self.previous or self.pending
         found = None
         if around:
-            sizes = sorted({max(self.minimum_diameter, min(350, around.diameter + offset)) for offset in (-3, 0, 3)})
+            sizes = sorted({self._diameter(around.diameter + offset) for offset in (-3, 0, 3)})
             found = self._search(minimap, sizes, around, occluded, None if self.centers else (around.layer,))
             if not self.centers and (not found or found.score < 0.62):
                 found = self._search(minimap, sizes, around, occluded)
         elif self.anchor and monotonic() - self.anchor_time < 35:
-            sizes = sorted({max(self.minimum_diameter, min(350, self.anchor.diameter + offset)) for offset in (-6, -3, 0, 3, 6)})
+            sizes = sorted({self._diameter(self.anchor.diameter + offset) for offset in (-6, -3, 0, 3, 6)})
             nearby = self._search(minimap, sizes, self.anchor, occluded)
             if nearby and nearby.score >= 0.58:
                 found = nearby
