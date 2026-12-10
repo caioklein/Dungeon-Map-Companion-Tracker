@@ -6,7 +6,7 @@ import numpy as np
 
 from vision import (
     GRID_COLUMNS, GRID_ROWS, HEADER_COLORS, HEIGHT, WIDTH, WORLD_WIDTH,
-    FloorFallback, FloorMatcher, LayoutReader, ReferenceCatalog, load_hall_references, surveyed_position,
+    FloorFallback, FloorMatcher, LayoutReader, ReferenceCatalog, load_hall_references, surveyed_layer, surveyed_position,
 )
 from PIL import Image
 
@@ -160,6 +160,19 @@ class VisionTests(unittest.TestCase):
             self.assertIsNotNone(point)
             self.assertLess(np.hypot(point[0] * WIDTH - x, point[1] * HEIGHT - y), 7)
 
+    def test_scholomance_entrance_matches_adjoining_terrain_on_floor_one(self):
+        catalog = ReferenceCatalog()
+        matcher = catalog.matcher(289, 1)
+        with Image.open(catalog.folder / "289-1-adjoining.png") as image:
+            reference = np.asarray(image.convert("L"))
+        x, y = 388, 384
+        sample = render_sample(reference, x, y, 15, matcher.world_width, 150)
+        self.assertIsNone(matcher.locate(sample, 150))
+        point = matcher.locate(sample, 150)
+        self.assertIsNotNone(point)
+        self.assertEqual(matcher.previous.layer, 1)
+        self.assertLess(np.hypot(point[0] * WIDTH - x, point[1] * HEIGHT - y), 7)
+
     def test_fallback_suggests_the_floor_with_matching_terrain(self):
         catalog = ReferenceCatalog()
         fallback = FloorFallback(catalog, 33, 1)
@@ -186,6 +199,18 @@ class VisionTests(unittest.TestCase):
                 if instance == 229:
                     opposite = next(i for i, area in enumerate(areas) if area.get("wing") == "lower")
                     self.assertIsNone(surveyed_position(stack, (.5, .5), opposite, areas)[0])
+
+    def test_spire_descent_projects_a_match_from_overlapping_upper_terrain(self):
+        _, areas = ReferenceCatalog().survey(229)
+        # The terrain in the player's Hordemar minimap matches the upper
+        # stadium at this XY. The walkable surface is the Lower descent.
+        position = (0.4434276206, 0.4226932668)
+        self.assertEqual(surveyed_layer(position, 4, areas), 5)
+        selected = LayoutReader().read(game_grid(1, 455, 96, 229, 128 + 64 + 7, version=2, step=.11))
+        layer = surveyed_layer(position, 4, areas)
+        self.assertIsNotNone(surveyed_position(selected, position, layer, areas)[0])
+        flat = LayoutReader().read(game_grid(1, 455, 96, 229, 4, version=2))
+        self.assertIsNotNone(surveyed_position(flat, position, layer, areas)[0])
 
     def test_hall_samples_with_minimap_icons(self):
         reference, _ = load_hall_references()

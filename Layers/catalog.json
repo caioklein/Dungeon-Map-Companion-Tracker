@@ -369,8 +369,10 @@
       "1": {
         "name": "The Reliquary",
         "files": [
-          "289-1-1.png"
+          "289-1-1.png",
+          "289-1-adjoining.png"
         ],
+        "center_on_primary": true,
         "world_width": 320.05
       },
       "2": {

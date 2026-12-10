@@ -12,7 +12,7 @@ from mss import MSS
 from mss.exception import ScreenShotError
 import numpy as np
 
-from vision import FloorFallback, LayoutReader, ReferenceCatalog, surveyed_position
+from vision import FloorFallback, LayoutReader, ReferenceCatalog, surveyed_layer, surveyed_position
 
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -187,8 +187,9 @@ def watch(catalog, stop, updates):
                     if fallback:
                         fallback.reset()
                     if areas:
-                        point, message = surveyed_position(layout, position, matcher.previous.layer, areas)
-                        title = f"{title} · {areas[matcher.previous.layer]['name']}"
+                        layer = surveyed_layer(position, matcher.previous.layer, areas)
+                        point, message = surveyed_position(layout, position, layer, areas)
+                        title = f"{title} · {areas[layer]['name']}"
                     else:
                         point = layout.art_position(*position)
                         message = "Your position is outside the visible part of the map."

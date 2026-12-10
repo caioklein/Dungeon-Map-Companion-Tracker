@@ -16,6 +16,8 @@ The app checks for stable releases when it opens. Use **Check for updates** to c
 
 When WoW withholds coordinates, the companion matches the visible minimap terrain and draws your position in 2D or 3D. Blackrock Depths, Blackrock Spire, and Sunken Temple use their surveyed areas to distinguish overlapping floors. When the companion suggests a different floor, select it on the dungeon map to see your marker.
 
+Version 1.0.3 improves tracking at the Scholomance entrance and where Upper and Lower Blackrock Spire terrain overlaps on the minimap.
+
 The **Dungeon** and **Floor** selectors let you browse the parchment previews while WoW is closed.
 
 ## Money Maker

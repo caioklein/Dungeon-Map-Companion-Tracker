@@ -93,6 +93,29 @@ def decode_layout(data):
                   instance, floor, surveyed, level_spacing, stacked and bool(data[3] & 64))
 
 
+SURVEY_GRID = (52, 36)
+
+
+def surveyed_layer(position, matched_layer, areas):
+    """Resolve the surface under a match when adjacent WMO rooms overlap."""
+    x, y = position
+    columns, rows = SURVEY_GRID
+    containing = []
+    for layer, area in enumerate(areas):
+        left, top, right, bottom = area["rect"]
+        if not (left <= x < right and top <= y < bottom):
+            continue
+        column = int((x - left) / (right - left) * columns)
+        row = int((y - top) / (bottom - top) * rows)
+        if area["hit"][row * columns + column] == "1":
+            if layer == matched_layer:
+                return matched_layer
+            containing.append(layer)
+    # The image matcher dilates its search masks to allow for small errors
+    # near steps. Switch floors only if the undilated masks resolve the overlap.
+    return containing[0] if len(containing) == 1 else matched_layer
+
+
 def surveyed_position(layout, position, layer, areas):
     area = areas[layer]
     level_delta = 0
@@ -218,7 +241,14 @@ class ReferenceCatalog:
         for filename in info["files"]:
             with Image.open(self.folder / filename) as image:
                 images.append(np.array(image.convert("L")))
-        return FloorMatcher(images[0], images[1:], info["world_width"])
+        # A minimap can show adjoining floors near a stair. Its context
+        # variants add terrain for matching, while the primary image still
+        # defines which part of the selected floor can hold the player.
+        centers = None
+        if info.get("center_on_primary"):
+            terrain = (images[0] > int(images[0][0, 0]) + 17).astype(np.uint8)
+            centers = (terrain,) * len(images)
+        return FloorMatcher(images[0], images[1:], info["world_width"], centers)
 
     def other_floors(self, instance, current):
         floors = self.instances.get(str(instance), {}).get("floors", {})
@@ -236,7 +266,7 @@ class ReferenceCatalog:
             with Image.open(self.folder / area["file"]) as image:
                 images.append(np.array(image.convert("L")))
             left, top, right, bottom = (round(coord * size) for coord, size in zip(area["rect"], (WIDTH, HEIGHT) * 2))
-            footprint = np.frombuffer(area["hit"].encode("ascii"), dtype=np.uint8).reshape(36, 52) == ord("1")
+            footprint = np.frombuffer(area["hit"].encode("ascii"), dtype=np.uint8).reshape(SURVEY_GRID[::-1]) == ord("1")
             mask = np.zeros((HEIGHT, WIDTH), dtype=np.uint8)
             mask[top:bottom, left:right] = cv2.resize(footprint.astype(np.uint8),
                                                        (right - left, bottom - top), interpolation=cv2.INTER_NEAREST)
